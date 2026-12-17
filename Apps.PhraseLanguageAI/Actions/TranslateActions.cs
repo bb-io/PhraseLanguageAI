@@ -15,14 +15,13 @@ using Blackbird.Filters.Transformations;
 using Newtonsoft.Json;
 using RestSharp;
 using System.Diagnostics;
-using static Blackbird.Applications.SDK.Blueprints.BlueprintIcons;
+using Apps.PhraseLanguageAI.Extensions;
 
 namespace Apps.Appname.Actions;
 
 [ActionList("Translation")]
 public class TranslateActions(InvocationContext invocationContext, IFileManagementClient fileManagerClient) : Invocable(invocationContext)
 {
-
     [BlueprintActionDefinition(BlueprintAction.TranslateText)]
     [Action("Translate text", Description = "Translates text from source language to target language")]
     public async Task<TranslateTextResponse> TranslateText([ActionParameter] TranslateTextInput input)
@@ -59,39 +58,17 @@ public class TranslateActions(InvocationContext invocationContext, IFileManageme
     public async Task<FileResponse> TranslateFileGenericPretranslate([ActionParameter] TranslateFileInput input,
         [ActionParameter] TransMemoriesConfig memories)
     {
-        var swTotal = Stopwatch.StartNew();
-        InvocationContext.Logger?.LogInformation("[PLAI] Translate.start | strategy={0} | file='{1}' | src={2} | trg={3}",
-            [input.FileTranslationStrategy ?? "plai", input.File?.Name, input.SourceLang ?? "-", input.TargetLanguage ?? "-"]);
+        string strategy = input.FileTranslationStrategy?.ToLowerInvariant() ?? "blackbird";
+        if (strategy != "blackbird") 
+            return await TranslateWithPhraseLanguageAINative(input, memories);
+        
+        await using var stream = await fileManagerClient.DownloadAsync(input.File);
+        var loaded = Transformation.Load(stream, input.File.Name);
+        if (loaded.Success)
+            return await HandleInteroperableTransformation(loaded.Value!, input);
 
-        try
-        {
-            var strategy = input.FileTranslationStrategy?.ToLowerInvariant() ?? "blackbird";
-
-            if (strategy == "blackbird")
-            {
-                try
-                {
-                    using var stream = await fileManagerClient.DownloadAsync(input.File);
-                    var content = await Transformation.Parse(stream, input.File.Name);
-
-                    return await HandleInteroperableTransformation(content, input);
-                }
-                catch (NotImplementedException)
-                {
-                    return await TranslateWithPhraseLanguageAINative(input, memories);
-                }
-                
-            } 
-            else
-            {
-                return await TranslateWithPhraseLanguageAINative(input, memories);
-            }
-        }
-        finally
-        {
-            swTotal.Stop();
-            InvocationContext.Logger?.LogInformation("[PLAI] translate.end | totalMs={0}",new object?[] { swTotal.ElapsedMilliseconds });
-        }
+        InvocationContext.Logger?.LogWarning("Interoperable load failed, falling back to native. Error: {0}", [loaded.Error]);
+        return await TranslateWithPhraseLanguageAINative(input, memories);
     }
 
     private async Task<FileResponse> TranslateWithPhraseLanguageAINative(TranslateFileInput input, TransMemoriesConfig memories)
@@ -205,14 +182,12 @@ public class TranslateActions(InvocationContext invocationContext, IFileManageme
 
             request.AddJsonBody(body);
 
-            var client = new PhraseLanguageAiClient(InvocationContext.AuthenticationCredentialsProviders);
-
-            var response = await client.ExecuteWithErrorHandling<TranslateTextDto>(request);
+            var response = await Client.ExecuteWithErrorHandling<TranslateTextDto>(request);
             return response.TranslatedTexts!;
         }
 
         var units = content.GetUnits().Where(x => x.IsInitial);
-        var processedBatches = await units.Batch(6).ProcessParallel(BatchTranslate);
+        var processedBatches = await units.Batch(6, s => !s.IsIgnorbale).ProcessParallel(BatchTranslate, maxDegreeOfParallelism: 5);
 
         foreach (var (unit, results) in processedBatches)
         {
@@ -238,17 +213,18 @@ public class TranslateActions(InvocationContext invocationContext, IFileManageme
 
         if (input.OutputFileHandling == "original")
         {
-            var targetContent = content.Target();
-            var outFile = await fileManagerClient.UploadAsync(targetContent.Serialize().ToStream(),targetContent.OriginalMediaType,targetContent.OriginalName);
+            var targetContent = content.LoadTarget();
+            var outFile = await fileManagerClient.UploadAsync(
+                targetContent.ToStream(),
+                targetContent.OriginalMediaType, 
+                targetContent.OriginalName);
+            
             return new FileResponse { File = outFile, Uid = input.Uid };
         }
 
-        content.SourceLanguage ??= input.SourceLang;
-        content.TargetLanguage ??= input.TargetLanguage;
-        var xliffFile = await fileManagerClient.UploadAsync(content.Serialize().ToStream(), MediaTypes.Xliff,content.XliffFileName);
+        var xliffFile = await fileManagerClient.UploadAsync(content.ToStream(), MediaTypes.Xliff2, content.BilingualFileName);
         return new FileResponse { File = xliffFile, Uid = input.Uid };
     }
-
 
     [Action("Translate file with quality estimation", Description = "Translate file with quality estimation")]
     public async Task<TranslationScoreResponse> TranslateFileWithQualityEstimation([ActionParameter] TranslateWithQualityRequest input,

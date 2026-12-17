@@ -112,17 +112,12 @@ public class PhraseLanguageAiClient(IEnumerable<AuthenticationCredentialsProvide
             
             return new PluginApplicationException(response.ErrorMessage);
         }
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            throw new PluginApplicationException("Access to Phrase Language AI or the language profile is restricted based on your current permissions. Please check and validate your credentials");
-        }
-        if (response.StatusCode == HttpStatusCode.Forbidden)
-        {
-            throw new PluginApplicationException("Access to Phrase Language AI or the language profile is restricted based on your current permissions. Please check and validate your credentials");
-        }
-        if (response.StatusCode == HttpStatusCode.InternalServerError)
-        {
-            throw new PluginApplicationException("Your request contains invalid input or the server encountered an error. Please review your data and try again");
+            throw new PluginApplicationException(
+                "Access to Phrase Language AI or the language profile is restricted based on your current permissions. " +
+                "Please check and validate your credentials");
         }
 
         try

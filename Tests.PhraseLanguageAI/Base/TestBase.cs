@@ -2,31 +2,29 @@
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Microsoft.Extensions.Configuration;
 
-namespace Tests.Appname.Base;
+namespace Tests.PhraseLanguageAI.Base;
+
 public class TestBase
 {
-    public IEnumerable<AuthenticationCredentialsProvider> Creds { get; set; }
+    public static List<InvocationContext> InvocationContexts { get; } = LoadInvocationContexts();
+    protected FileManager FileManager { get; } = new();
+    protected TestContext? TestContext { get; set; }
 
-    public InvocationContext InvocationContext { get; set; }
-
-    public FileManager FileManager { get; set; }
-
-    public TestBase()
+    private static List<InvocationContext> LoadInvocationContexts()
     {
-        var config = new ConfigurationBuilder().AddJsonFile("appsettings.json").Build();
-        Creds = config.GetSection("ConnectionDefinition").GetChildren()
-            .Select(x => new AuthenticationCredentialsProvider(x.Key, x.Value)).ToList();
-
-
-        var relativePath = config.GetSection("TestFolder").Value;
-        var projectDirectory = Directory.GetParent(AppDomain.CurrentDomain.BaseDirectory).Parent.Parent.Parent.FullName;
-        var folderLocation = Path.Combine(projectDirectory, relativePath);
-
-        InvocationContext = new InvocationContext
-        {
-            AuthenticationCredentialsProviders = Creds,
-        };
-
-        FileManager = new FileManager();
+        return new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json")
+            .Build()
+            .GetSection("ConnectionDefinition")
+            .GetChildren()
+            .Select(section => new InvocationContext
+            {
+                AuthenticationCredentialsProviders = section
+                    .GetChildren()
+                    .Select(child => new AuthenticationCredentialsProvider(child.Key, child.Value))
+                    .ToList()
+            })
+            .ToList();
     }
 }

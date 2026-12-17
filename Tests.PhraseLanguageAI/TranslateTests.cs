@@ -1,17 +1,18 @@
 ﻿using Apps.Appname.Actions;
 using Apps.PhraseLanguageAI.Models.Request;
 using Blackbird.Applications.Sdk.Common.Files;
-using Tests.Appname.Base;
+using Blackbird.Applications.Sdk.Common.Invocation;
+using Tests.PhraseLanguageAI.Base;
 
-namespace Tests.Appname;
+namespace Tests.PhraseLanguageAI;
 
 [TestClass]
-public class TranslateTests : TestBase
+public class TranslateTests : TestBaseMultipleConnections
 {
-    [TestMethod]
-    public async Task TranslateText_IsSuccess()
+    [TestMethod, TargetConnections]
+    public async Task TranslateText_IsSuccess(InvocationContext invocationContext)
     {
-        var actions = new TranslateActions(InvocationContext,FileManager);
+        var actions = new TranslateActions(invocationContext, FileManager);
 
         var response = await actions.TranslateText(new TranslateTextInput { TargetLanguage = "es", Text="Hello my dear friend how are you? This is a text that should be longer than 50 characters."});
 
@@ -19,10 +20,10 @@ public class TranslateTests : TestBase
         Assert.IsNotNull(response);
     }
 
-    [TestMethod]
-    public async Task UploadFileGeneric_IsSuccess()
+    [TestMethod, TargetConnections]
+    public async Task UploadFileGeneric_IsSuccess(InvocationContext invocationContext)
     {
-        var actions = new TranslateActions(InvocationContext, FileManager);
+        var actions = new TranslateActions(invocationContext, FileManager);
         var fileInput = new TranslateFileInput
         {
             SourceLang = "en",
@@ -39,10 +40,10 @@ public class TranslateTests : TestBase
         Assert.IsNotNull(response);
     }
 
-    [TestMethod]
-    public async Task GetFileStatus_IsSuccess()
+    [TestMethod, TargetConnections]
+    public async Task GetFileStatus_IsSuccess(InvocationContext invocationContext)
     {
-        var actions = new TranslateActions(InvocationContext, FileManager);
+        var actions = new TranslateActions(invocationContext, FileManager);
 
         var response = await actions.GetFileTranslationStatus("n4z039HevEn3kGcQl01f3t");
 
@@ -50,61 +51,51 @@ public class TranslateTests : TestBase
         Assert.IsNotNull(response);
     }
 
-    [TestMethod]
-    public async Task DownloadFile_IsSuccess()
+    [TestMethod, TargetConnections]
+    public async Task DownloadFile_IsSuccess(InvocationContext invocationContext)
     {
-        var actions = new TranslateActions(InvocationContext, FileManager);
+        var actions = new TranslateActions(invocationContext, FileManager);
 
         var response = await actions.DownloadFileTranslation("9S0QGXC6ANkz42EI4OnqC0", "MT_GENERIC_PRETRANSLATE", "es", "test.html");
         Assert.IsNotNull(response);
     }
 
-    [TestMethod]
-    public async Task TranslateFileGenericPretranslate_WithoutTransMemories_IsSuccess()
+    [TestMethod, TargetConnections]
+    public async Task TranslateFileGenericPretranslate_BbTranslationStrategy_IsSuccess(InvocationContext invocationContext)
     {
         // Arrange
-        var actions = new TranslateActions(InvocationContext, FileManager);
+        var actions = new TranslateActions(invocationContext, FileManager);
         var fileInput = new TranslateFileInput
         {
             SourceLang = "en_us",
-            TargetLanguage = "es_419",
-            Uid = "QC7pl7aJ7jaq02ypFz9ZR4",
-            File = new FileReference
-            {
-                Name = "test.html"
-            },
-            FileTranslationStrategy = "plai",
+            TargetLanguage = "uk_ua",
+            FileTranslationStrategy = "blackbird",
             OutputFileHandling = "original",
+            File = new FileReference { Name = "test.docx" }
         };
-        var emptyTransMemories = new TransMemoriesConfig { };
+        var transMemory = new TransMemoriesConfig { };
 
         // Act
-        var response = await actions.TranslateFileGenericPretranslate(fileInput, emptyTransMemories);
+        var response = await actions.TranslateFileGenericPretranslate(fileInput, transMemory);
 
         // Assert
         Assert.IsNotNull(response);
     }
     
-    [TestMethod]
-    public async Task TranslateFileGenericPretranslate_WithTransMemories_IsSuccess()
+    [TestMethod, TargetConnections]
+    public async Task TranslateFileGenericPretranslate_PlaiTranslationStrategy_IsSuccess(InvocationContext invocationContext)
     {
         // Arrange
-        var actions = new TranslateActions(InvocationContext, FileManager);
+        var actions = new TranslateActions(invocationContext, FileManager);
         var fileInput = new TranslateFileInput
         {
             SourceLang = "en_us",
-            TargetLanguage = "ar",
-            File = new FileReference
-            {
-                Name = "to-translate.html"
-            },
-            FileTranslationStrategy = "blackbird",
-            Uid= "aAyctAOzRwUVcF5L01HKo0"
+            TargetLanguage = "uk_ua",
+            FileTranslationStrategy = "plai",
+            OutputFileHandling = "original",
+            File = new FileReference { Name = "test.docx" },
         };
-        var transMemory = new TransMemoriesConfig
-        {
-            TransMemoryUid = "H3mIrir42i854ZecHkafg3",
-        };
+        var transMemory = new TransMemoriesConfig { };
 
         // Act
         var response = await actions.TranslateFileGenericPretranslate(fileInput, transMemory);
@@ -113,10 +104,10 @@ public class TranslateTests : TestBase
         Assert.IsNotNull(response);
     }
 
-    [TestMethod]
-    public async Task GetFileScore_IsSuccess()
+    [TestMethod, TargetConnections]
+    public async Task GetFileScore_IsSuccess(InvocationContext invocationContext)
     {
-        var actions = new TranslateActions(InvocationContext, FileManager);
+        var actions = new TranslateActions(invocationContext, FileManager);
         var fileInput = new TranslateWithQualityRequest
         {
             SourceLang = "en",
