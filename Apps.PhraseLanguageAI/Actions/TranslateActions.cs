@@ -58,29 +58,17 @@ public class TranslateActions(InvocationContext invocationContext, IFileManageme
     public async Task<FileResponse> TranslateFileGenericPretranslate([ActionParameter] TranslateFileInput input,
         [ActionParameter] TransMemoriesConfig memories)
     {
-        var swTotal = Stopwatch.StartNew();
-        InvocationContext.Logger?.LogInformation("[PLAI] Translate.start | strategy={0} | file='{1}' | src={2} | trg={3}",
-            [input.FileTranslationStrategy ?? "plai", input.File?.Name, input.SourceLang ?? "-", input.TargetLanguage ?? "-"]);
-
-        try
-        {
-            string strategy = input.FileTranslationStrategy?.ToLowerInvariant() ?? "blackbird";
-            if (strategy != "blackbird") 
-                return await TranslateWithPhraseLanguageAINative(input, memories);
-            
-            await using var stream = await fileManagerClient.DownloadAsync(input.File);
-            var loaded = Transformation.Load(stream, input.File.Name);
-            if (loaded.Success)
-                return await HandleInteroperableTransformation(loaded.Value!, input);
-
-            InvocationContext.Logger?.LogWarning($"Interoperable load failed, falling back to native. Error: {loaded.Error}", []);
+        string strategy = input.FileTranslationStrategy?.ToLowerInvariant() ?? "blackbird";
+        if (strategy != "blackbird") 
             return await TranslateWithPhraseLanguageAINative(input, memories);
-        }
-        finally
-        {
-            swTotal.Stop();
-            InvocationContext.Logger?.LogInformation("[PLAI] translate.end | totalMs={0}",new object?[] { swTotal.ElapsedMilliseconds });
-        }
+        
+        await using var stream = await fileManagerClient.DownloadAsync(input.File);
+        var loaded = Transformation.Load(stream, input.File.Name);
+        if (loaded.Success)
+            return await HandleInteroperableTransformation(loaded.Value!, input);
+
+        InvocationContext.Logger?.LogWarning("Interoperable load failed, falling back to native. Error: {0}", [loaded.Error]);
+        return await TranslateWithPhraseLanguageAINative(input, memories);
     }
 
     private async Task<FileResponse> TranslateWithPhraseLanguageAINative(TranslateFileInput input, TransMemoriesConfig memories)
@@ -237,7 +225,6 @@ public class TranslateActions(InvocationContext invocationContext, IFileManageme
         var xliffFile = await fileManagerClient.UploadAsync(content.ToStream(), MediaTypes.Xliff2, content.BilingualFileName);
         return new FileResponse { File = xliffFile, Uid = input.Uid };
     }
-
 
     [Action("Translate file with quality estimation", Description = "Translate file with quality estimation")]
     public async Task<TranslationScoreResponse> TranslateFileWithQualityEstimation([ActionParameter] TranslateWithQualityRequest input,
