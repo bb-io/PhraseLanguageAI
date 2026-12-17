@@ -61,51 +61,41 @@ public class TranslateTests : TestBaseMultipleConnections
     }
 
     [TestMethod, TargetConnections]
-    public async Task TranslateFileGenericPretranslate_WithoutTransMemories_IsSuccess(InvocationContext invocationContext)
+    public async Task TranslateFileGenericPretranslate_BbTranslationStrategy_IsSuccess(InvocationContext invocationContext)
     {
         // Arrange
         var actions = new TranslateActions(invocationContext, FileManager);
         var fileInput = new TranslateFileInput
         {
             SourceLang = "en_us",
-            TargetLanguage = "es_419",
-            Uid = "QC7pl7aJ7jaq02ypFz9ZR4",
-            File = new FileReference
-            {
-                Name = "test.html"
-            },
-            FileTranslationStrategy = "plai",
+            TargetLanguage = "uk_ua",
+            FileTranslationStrategy = "blackbird",
             OutputFileHandling = "original",
+            File = new FileReference { Name = "test.docx" }
         };
-        var emptyTransMemories = new TransMemoriesConfig { };
+        var transMemory = new TransMemoriesConfig { };
 
         // Act
-        var response = await actions.TranslateFileGenericPretranslate(fileInput, emptyTransMemories);
+        var response = await actions.TranslateFileGenericPretranslate(fileInput, transMemory);
 
         // Assert
         Assert.IsNotNull(response);
     }
     
     [TestMethod, TargetConnections]
-    public async Task TranslateFileGenericPretranslate_WithTransMemories_IsSuccess(InvocationContext invocationContext)
+    public async Task TranslateFileGenericPretranslate_PlaiTranslationStrategy_IsSuccess(InvocationContext invocationContext)
     {
         // Arrange
         var actions = new TranslateActions(invocationContext, FileManager);
         var fileInput = new TranslateFileInput
         {
             SourceLang = "en_us",
-            TargetLanguage = "ar",
-            File = new FileReference
-            {
-                Name = "to-translate.html"
-            },
-            FileTranslationStrategy = "blackbird",
-            Uid= "aAyctAOzRwUVcF5L01HKo0"
+            TargetLanguage = "uk_ua",
+            FileTranslationStrategy = "plai",
+            OutputFileHandling = "original",
+            File = new FileReference { Name = "test.docx" },
         };
-        var transMemory = new TransMemoriesConfig
-        {
-            TransMemoryUid = "H3mIrir42i854ZecHkafg3",
-        };
+        var transMemory = new TransMemoriesConfig { };
 
         // Act
         var response = await actions.TranslateFileGenericPretranslate(fileInput, transMemory);
