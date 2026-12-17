@@ -199,7 +199,7 @@ public class TranslateActions(InvocationContext invocationContext, IFileManageme
         }
 
         var units = content.GetUnits().Where(x => x.IsInitial);
-        var processedBatches = await units.Batch(6).ProcessParallel(BatchTranslate);
+        var processedBatches = await units.Batch(6, s => !s.IsIgnorbale).ProcessParallel(BatchTranslate);
 
         foreach (var (unit, results) in processedBatches)
         {
