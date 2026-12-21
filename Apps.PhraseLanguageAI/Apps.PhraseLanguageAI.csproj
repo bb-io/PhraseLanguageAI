@@ -6,7 +6,7 @@
         <Nullable>enable</Nullable>
         <Product>Phrase Language AI</Product>
         <Description>The MT service from Phrase</Description>
-        <Version>1.0.35</Version>
+        <Version>1.0.36</Version>
         <AssemblyName>Apps.PhraseLanguageAI</AssemblyName>
     </PropertyGroup>
 
@@ -15,9 +15,9 @@
 	</ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Blackbird.Applications.SDK.Blueprints" Version="1.0.0-rc.10308" />
+        <PackageReference Include="Blackbird.Applications.SDK.Blueprints" Version="1.0.5" />
         <PackageReference Include="Blackbird.Applications.Sdk.Utils" Version="1.0.26" />
-        <PackageReference Include="Blackbird.Filters" Version="1.3.13" />
+        <PackageReference Include="Blackbird.Filters" Version="1.3.14" />
     </ItemGroup>
 
     <ItemGroup>
