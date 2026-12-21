@@ -59,7 +59,31 @@ public class TranslateTests : TestBaseMultipleConnections
         var response = await actions.DownloadFileTranslation("9S0QGXC6ANkz42EI4OnqC0", "MT_GENERIC_PRETRANSLATE", "es", "test.html");
         Assert.IsNotNull(response);
     }
+    
+    [TestMethod, TargetConnections]
+    public async Task TranslateFileGenericPretranslate_BbTranslationStrategy_DoesNotTranslateSpanStyles(InvocationContext invocationContext)
+    {
+        // Arrange
+        var actions = new TranslateActions(invocationContext, FileManager);
+        var fileInput = new TranslateFileInput
+        {
+            SourceLang = "en_us",
+            TargetLanguage = "uk_ua",
+            FileTranslationStrategy = "blackbird",
+            OutputFileHandling = "original",
+            File = new FileReference { Name = "hallucination.html" }
+        };
+        var transMemory = new TransMemoriesConfig { };
 
+        // Act
+        var response = await actions.TranslateFileGenericPretranslate(fileInput, transMemory);
+
+        // Assert
+        string html = FileManager.ReadOutputText(response.File.Name);
+        StringAssert.Contains(html, "<span style=\"color: #ff4c00;\"><span style=\"font-size: 18px;\">");
+        Assert.IsFalse(html.Contains("In this Article:"));
+    }
+    
     [TestMethod, TargetConnections]
     public async Task TranslateFileGenericPretranslate_BbTranslationStrategy_IsSuccess(InvocationContext invocationContext)
     {

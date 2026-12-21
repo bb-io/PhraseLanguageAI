@@ -164,11 +164,11 @@ public class TranslateActions(InvocationContext invocationContext, IFileManageme
             var idSegments = batch.Select((x, i) => new { Id = i + 1, Value = x }).ToDictionary(x => x.Id.ToString(), x => x.Value.Segment);
 
             var body = new Dictionary<string, object>
-                {
-                    { "consumerId", "BLACKBIRD" },
-                    { "sourceTexts", idSegments.Select(s => new { key = s.Key, source = s.Value.GetSource() }).ToArray() },
-                    { "targetLang", new { code = input.TargetLanguage ?? content.TargetLanguage } }
-                };
+            {
+                { "consumerId", "BLACKBIRD" },
+                { "sourceTexts", idSegments.Select(s => new { key = s.Key, source = s.Value.GetPlaceholderSource() }).ToArray() },
+                { "targetLang", new { code = input.TargetLanguage ?? content.TargetLanguage } }
+            };
 
             if (!string.IsNullOrEmpty(input.Uid))
             {
@@ -198,12 +198,9 @@ public class TranslateActions(InvocationContext invocationContext, IFileManageme
                 {
                     continue;
                 }
-
-                if (segment.GetTarget() != translation.Target)
-                {
-                    segment.SetTarget(translation.Target);
-                    segment.State = SegmentState.Translated;
-                }
+                
+                segment.SetPlaceholderTarget(translation.Target);
+                segment.State = SegmentState.Translated;
             }
 
             var uidPart = string.IsNullOrEmpty(input.Uid) ? "" : $"-{input.Uid}";
